@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user preferences and basic information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "language": { "type": "string", "enum": ["ta", "en"], "description": "Preferred language (Tamil or English)" },
+        "location": { "type": "string", "description": "User's general location for weather/market data" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "language"]
+    },
+    "DetectionHistory": {
+      "title": "Detection History",
+      "description": "Stores results of crop disease detections.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "imageUrl": { "type": "string", "description": "URL of the uploaded leaf image" },
+        "diseaseName": { "type": "string" },
+        "explanation": { "type": "string" },
+        "treatment": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "diseaseName", "timestamp"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Stores individual chat messages for history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "UserProfile",
+      "description": "Individual user profiles."
+    },
+    "/users/{uid}/history": {
+      "schema": "DetectionHistory",
+      "description": "User's crop disease detection history."
+    },
+    "/users/{uid}/chats": {
+      "schema": "ChatMessage",
+      "description": "User's chat history with the AI assistant."
+    }
+  }
+}

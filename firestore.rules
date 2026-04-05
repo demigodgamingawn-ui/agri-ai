@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'language']) &&
+             data.uid is string &&
+             data.language in ['ta', 'en'];
+    }
+
+    function isValidHistory(data) {
+      return data.keys().hasAll(['userId', 'diseaseName', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.diseaseName is string &&
+             data.timestamp is string;
+    }
+
+    function isValidChat(data) {
+      return data.keys().hasAll(['userId', 'role', 'content', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.role in ['user', 'assistant'] &&
+             data.content is string &&
+             data.timestamp is string;
+    }
+
+    // User profiles
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data);
+    }
+
+    // Detection history
+    match /users/{uid}/history/{historyId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidHistory(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Chat history
+    match /users/{uid}/chats/{chatId} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidChat(request.resource.data);
+    }
+  }
+}

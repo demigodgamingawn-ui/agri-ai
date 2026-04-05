@@ -1,0 +1,5 @@
+{
+  "name": "AgriAI – AI Farmer Assistant",
+  "description": "A mobile-friendly AI assistant for Indian farmers to detect crop diseases, get agricultural advice, and check market insights in Tamil and English.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"]
+}
