@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { GeminiService } from '../services/geminiService';
 import { db } from '../firebase';
 import { collection, addDoc, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
+import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
 import { ChatMessage } from '../types';
 import ReactMarkdown from 'react-markdown';
 import { cn } from '../lib/utils';
@@ -27,6 +28,8 @@ export const ChatAssistant: React.FC = () => {
       );
       return onSnapshot(q, (snapshot) => {
         setMessages(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as ChatMessage)));
+      }, (error) => {
+        handleFirestoreError(error, OperationType.GET, `users/${user.uid}/chats`);
       });
     }
   }, [user]);
@@ -51,7 +54,11 @@ export const ChatAssistant: React.FC = () => {
 
     try {
       await addDoc(collection(db, 'users', user.uid, 'chats'), userMessage);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/chats`);
+    }
 
+    try {
       const history = messages.map(m => ({
         role: m.role === 'user' ? 'user' as const : 'model' as const,
         parts: [{ text: m.content }]
@@ -68,7 +75,12 @@ export const ChatAssistant: React.FC = () => {
 
       await addDoc(collection(db, 'users', user.uid, 'chats'), assistantMessage);
     } catch (error) {
-      console.error(error);
+      // If it's a Firestore error, handle it. If it's a Gemini error, we might want to show it differently.
+      if (error instanceof Error && error.message.includes('Firestore Error')) {
+        // Already handled or re-thrown
+      } else {
+        handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/chats`);
+      }
     } finally {
       setLoading(false);
     }

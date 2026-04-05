@@ -4,13 +4,13 @@ import { Cloud, TrendingUp, Sun, Wind, Droplets, Loader2, RefreshCw } from 'luci
 import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { GeminiService } from '../services/geminiService';
-import { MarketPrice } from '../types';
+import { MarketPrice, WeatherAdvice } from '../types';
 
 export const Dashboard: React.FC = () => {
   const { profile } = useAuth();
   const lang = profile?.language || 'en';
   const [marketPrices, setMarketPrices] = useState<MarketPrice[]>([]);
-  const [weatherAdvice, setWeatherAdvice] = useState<{ condition: string, temp: number, advice: string } | null>(null);
+  const [weatherAdvice, setWeatherAdvice] = useState<WeatherAdvice | null>(null);
   const [loadingPrices, setLoadingPrices] = useState(false);
   const [loadingWeather, setLoadingWeather] = useState(false);
 
@@ -67,7 +67,7 @@ export const Dashboard: React.FC = () => {
 
       {/* Weather Widget */}
       <motion.div 
-        whileHover={{ scale: 1.02 }}
+        whileHover={{ scale: 1.01 }}
         className="bg-gradient-to-br from-emerald-500 to-teal-600 dark:from-emerald-600 dark:to-teal-800 p-6 rounded-3xl text-white shadow-lg space-y-4 relative overflow-hidden"
       >
         {loadingWeather && !weatherAdvice ? (
@@ -103,6 +103,16 @@ export const Dashboard: React.FC = () => {
                 {weatherAdvice.advice}
               </p>
             </div>
+            {weatherAdvice.source && (
+              <a 
+                href={weatherAdvice.source} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-[10px] text-emerald-100/60 hover:text-white underline block text-right"
+              >
+                {lang === 'ta' ? 'ஆதாரம்' : 'Source'}
+              </a>
+            )}
           </>
         ) : null}
         
@@ -137,29 +147,43 @@ export const Dashboard: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3">
-            {marketPrices.map((item, i) => (
-              <motion.div 
-                key={i}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
-                className="bg-white dark:bg-emerald-900 p-4 rounded-2xl flex items-center justify-between shadow-sm border border-emerald-50 dark:border-emerald-800 transition-colors duration-300"
-              >
-                <span className="font-semibold text-emerald-800 dark:text-emerald-100">{item.crop}</span>
-                <div className="flex items-center gap-4">
-                  <span className="font-bold text-emerald-900 dark:text-emerald-50">{item.price}</span>
-                  <span className={cn(
-                    "text-xs px-2 py-1 rounded-full font-bold uppercase",
-                    item.trend === 'up' ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400" : 
-                    item.trend === 'down' ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400" : 
-                    "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400"
-                  )}>
-                    {item.trend}
-                  </span>
-                </div>
-              </motion.div>
-            ))}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3">
+              {marketPrices.map((item, i) => (
+                <motion.div 
+                  key={i}
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.1 }}
+                  className="bg-white dark:bg-emerald-900 p-4 rounded-2xl flex items-center justify-between shadow-sm border border-emerald-50 dark:border-emerald-800 transition-colors duration-300"
+                >
+                  <span className="font-semibold text-emerald-800 dark:text-emerald-100">{item.crop}</span>
+                  <div className="flex items-center gap-4">
+                    <span className="font-bold text-emerald-900 dark:text-emerald-50">{item.price}</span>
+                    <span className={cn(
+                      "text-xs px-2 py-1 rounded-full font-bold uppercase",
+                      item.trend === 'up' ? "bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400" : 
+                      item.trend === 'down' ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400" : 
+                      "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-400"
+                    )}>
+                      {item.trend}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+            {marketPrices[0]?.source && (
+              <div className="flex justify-end px-2">
+                <a 
+                  href={marketPrices[0].source} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-emerald-500/60 hover:text-emerald-600 underline flex items-center gap-1"
+                >
+                  {lang === 'ta' ? 'ஆதாரம்: சமீபத்திய சந்தை தரவு' : 'Source: Latest Market Data'}
+                </a>
+              </div>
+            )}
           </div>
         )}
       </section>

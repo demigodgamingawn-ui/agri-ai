@@ -32,10 +32,12 @@ export interface MarketPrice {
   crop: string;
   price: string;
   trend: 'up' | 'down' | 'stable';
+  source?: string;
 }
 
 export interface WeatherAdvice {
   condition: string;
   temp: number;
   advice: string;
+  source?: string;
 }

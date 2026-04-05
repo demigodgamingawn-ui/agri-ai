@@ -51,8 +51,8 @@ export const GeminiService = {
 
   async getMarketPrices(language: Language) {
     const prompt = language === 'ta'
-      ? "இந்தியாவில் இன்றைய முக்கிய பயிர்களின் (நெல், தக்காளி, வெங்காயம், உருளைக்கிழங்கு) சந்தை விலைகளைத் தேடி வழங்கவும். JSON வடிவில் வழங்கவும்: [{ crop, price, trend: 'up' | 'down' | 'stable' }]"
-      : "Search for today's market prices of major crops in India (Paddy, Tomato, Onion, Potato). Provide in JSON format: [{ crop, price, trend: 'up' | 'down' | 'stable' }]";
+      ? "இந்தியாவில் இன்றைய முக்கிய பயிர்களின் (நெல், தக்காளி, வெங்காயம், உருளைக்கிழங்கு, கோதுமை, சோளம், பருத்தி, கரும்பு, மஞ்சள், மிளகாய்) சந்தை விலைகளைத் தேடி வழங்கவும். JSON வடிவில் வழங்கவும்: [{ crop, price, trend: 'up' | 'down' | 'stable' }]"
+      : "Search for today's market prices of major crops in India (Paddy, Tomato, Onion, Potato, Wheat, Maize, Cotton, Sugarcane, Turmeric, Chili). Provide in JSON format: [{ crop, price, trend: 'up' | 'down' | 'stable' }]";
 
     const response = await ai.models.generateContent({
       model: "gemini-3-flash-preview",
@@ -75,7 +75,10 @@ export const GeminiService = {
       }
     });
 
-    return JSON.parse(response.text || "[]");
+    const prices = JSON.parse(response.text || "[]");
+    const source = response.candidates?.[0]?.groundingMetadata?.groundingChunks?.[0]?.web?.uri;
+    
+    return prices.map((p: any) => ({ ...p, source }));
   },
 
   async getWeatherAdvice(language: Language) {
@@ -101,6 +104,9 @@ export const GeminiService = {
       }
     });
 
-    return JSON.parse(response.text || "{}");
+    const weather = JSON.parse(response.text || "{}");
+    const source = response.candidates?.[0]?.groundingMetadata?.groundingChunks?.[0]?.web?.uri;
+
+    return { ...weather, source };
   }
 };

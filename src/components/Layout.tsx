@@ -11,7 +11,7 @@ interface LayoutProps {
 }
 
 export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTab }) => {
-  const { user, login, logout, profile, updateLanguage, isLoggingIn, toggleTheme } = useAuth();
+  const { user, login, logout, profile, updateLanguage, isLoggingIn, loginError, toggleTheme } = useAuth();
 
   if (!user) {
     return (
@@ -28,6 +28,13 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
           <p className="text-emerald-700 dark:text-emerald-200">
             Your AI Farmer Assistant for crop disease detection and expert advice.
           </p>
+          
+          {loginError && (
+            <div className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 p-4 rounded-2xl text-sm font-medium border border-red-100 dark:border-red-800">
+              {loginError}
+            </div>
+          )}
+
           <button
             onClick={login}
             disabled={isLoggingIn}

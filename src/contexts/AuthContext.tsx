@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { onAuthStateChanged, User, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from '../firebase';
+import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
 import { UserProfile, Language } from '../types';
 
 interface AuthContextType {
@@ -9,6 +10,7 @@ interface AuthContextType {
   profile: UserProfile | null;
   loading: boolean;
   isLoggingIn: boolean;
+  loginError: string | null;
   login: () => Promise<void>;
   logout: () => Promise<void>;
   updateLanguage: (lang: Language) => Promise<void>;
@@ -23,6 +25,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState(true);
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -51,9 +54,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (snapshot.exists()) {
               setProfile(snapshot.data() as UserProfile);
             }
+          }, (error) => {
+            handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
           });
         } catch (error) {
-          console.error("Error fetching user profile:", error);
+          handleFirestoreError(error, OperationType.GET, `users/${user.uid}`);
         }
       } else {
         setProfile(null);
@@ -67,22 +72,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async () => {
     if (isLoggingIn) return;
     setIsLoggingIn(true);
+    setLoginError(null);
     try {
       const provider = new GoogleAuthProvider();
-      // Add custom parameters to help with iframe issues if needed
       provider.setCustomParameters({ prompt: 'select_account' });
       await signInWithPopup(auth, provider);
     } catch (error: any) {
       console.error("Login error:", error);
+      let message = "An error occurred during login. Please try again.";
       if (error.code === 'auth/popup-blocked') {
-        alert("Popup blocked! Please allow popups for this site to sign in.");
+        message = "Popup blocked! Please allow popups for this site to sign in.";
       } else if (error.code === 'auth/cancelled-popup-request') {
-        // This happens if multiple popups are requested, we can ignore or log
-        console.warn("Popup request was cancelled (likely multiple clicks).");
+        message = "Popup request was cancelled (likely multiple clicks).";
       } else if (error.code === 'auth/popup-closed-by-user') {
-        // User closed the popup, no action needed
-      } else {
-        alert("An error occurred during login. Please try again.");
+        message = ""; // No message needed for user closure
+      } else if (error.code === 'auth/unauthorized-domain') {
+        message = "This domain is not authorized for Google Sign-In. Please contact the administrator.";
+      } else if (error.message) {
+        message = `Login failed: ${error.message}`;
+      }
+      
+      if (message) {
+        setLoginError(message);
+        alert(message);
       }
     } finally {
       setIsLoggingIn(false);
@@ -95,14 +107,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateLanguage = async (language: Language) => {
     if (user) {
-      await setDoc(doc(db, 'users', user.uid), { language }, { merge: true });
+      try {
+        await setDoc(doc(db, 'users', user.uid), { language }, { merge: true });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+      }
     }
   };
 
   const toggleTheme = async () => {
     if (user && profile) {
       const newTheme = profile.theme === 'dark' ? 'light' : 'dark';
-      await setDoc(doc(db, 'users', user.uid), { theme: newTheme }, { merge: true });
+      try {
+        await setDoc(doc(db, 'users', user.uid), { theme: newTheme }, { merge: true });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}`);
+      }
     }
   };
 
@@ -115,7 +135,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [profile?.theme]);
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isLoggingIn, login, logout, updateLanguage, toggleTheme }}>
+    <AuthContext.Provider value={{ user, profile, loading, isLoggingIn, loginError, login, logout, updateLanguage, toggleTheme }}>
       {children}
     </AuthContext.Provider>
   );

@@ -9,6 +9,7 @@
         "displayName": { "type": "string" },
         "email": { "type": "string", "format": "email" },
         "language": { "type": "string", "enum": ["ta", "en"], "description": "Preferred language (Tamil or English)" },
+        "theme": { "type": "string", "enum": ["light", "dark"], "description": "Preferred UI theme" },
         "location": { "type": "string", "description": "User's general location for weather/market data" },
         "createdAt": { "type": "string", "format": "date-time" }
       },

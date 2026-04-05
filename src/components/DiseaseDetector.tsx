@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { GeminiService } from '../services/geminiService';
 import { db } from '../firebase';
 import { collection, addDoc, query, orderBy, limit, onSnapshot, deleteDoc, doc } from 'firebase/firestore';
+import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
 import { DetectionResult } from '../types';
 import ReactMarkdown from 'react-markdown';
 import { cn } from '../lib/utils';
@@ -28,6 +29,8 @@ export const DiseaseDetector: React.FC = () => {
       );
       return onSnapshot(q, (snapshot) => {
         setHistory(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as DetectionResult)));
+      }, (error) => {
+        handleFirestoreError(error, OperationType.GET, `users/${user.uid}/history`);
       });
     }
   }, [user]);
@@ -63,8 +66,7 @@ export const DiseaseDetector: React.FC = () => {
       await addDoc(collection(db, 'users', user.uid, 'history'), newResult);
       setResult(newResult);
     } catch (error) {
-      console.error(error);
-      alert(lang === 'ta' ? 'பிழை ஏற்பட்டது. மீண்டும் முயற்சிக்கவும்.' : 'An error occurred. Please try again.');
+      handleFirestoreError(error, OperationType.WRITE, `users/${user.uid}/history`);
     } finally {
       setLoading(false);
     }
@@ -72,7 +74,11 @@ export const DiseaseDetector: React.FC = () => {
 
   const deleteHistoryItem = async (id: string) => {
     if (user && id) {
-      await deleteDoc(doc(db, 'users', user.uid, 'history', id));
+      try {
+        await deleteDoc(doc(db, 'users', user.uid, 'history', id));
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, `users/${user.uid}/history/${id}`);
+      }
     }
   };
 

@@ -13,7 +13,8 @@ service cloud.firestore {
     function isValidUser(data) {
       return data.keys().hasAll(['uid', 'language']) &&
              data.uid is string &&
-             data.language in ['ta', 'en'];
+             data.language in ['ta', 'en'] &&
+             (!('theme' in data) || data.theme in ['light', 'dark']);
     }
 
     function isValidHistory(data) {
